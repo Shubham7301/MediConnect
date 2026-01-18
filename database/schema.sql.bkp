@@ -1,0 +1,94 @@
+-- MediConnect Database Schema
+CREATE DATABASE IF NOT EXISTS mediconnect;
+USE mediconnect;
+
+-- 1. Patient Registration & Profile Management
+CREATE TABLE IF NOT EXISTS patients (
+    patient_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    contact_info VARCHAR(255),
+    insurance_details TEXT,
+    health_status TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS doctors (
+    doctor_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    specialization VARCHAR(100),
+    contact_info VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS admins (
+    admin_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(50) DEFAULT 'ADMIN',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Appointment Scheduling & Telehealth
+CREATE TABLE IF NOT EXISTS appointments (
+    appointment_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    patient_id BIGINT NOT NULL,
+    doctor_id BIGINT NOT NULL,
+    date_time DATETIME NOT NULL,
+    mode ENUM('IN_PERSON', 'VIRTUAL') NOT NULL,
+    status ENUM('SCHEDULED', 'COMPLETED', 'CANCELLED') DEFAULT 'SCHEDULED',
+    FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
+    FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id) ON DELETE CASCADE
+);
+
+-- 3. Electronic Health Records (EHR) Management
+CREATE TABLE IF NOT EXISTS health_records (
+    record_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    patient_id BIGINT NOT NULL,
+    diagnosis TEXT NOT NULL,
+    lab_results TEXT,
+    updated_date DATE,
+    FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    log_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    record_id BIGINT NOT NULL,
+    doctor_id BIGINT NOT NULL,
+    action VARCHAR(50) NOT NULL,
+    action_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    details TEXT,
+    FOREIGN KEY (record_id) REFERENCES health_records(record_id) ON DELETE CASCADE
+);
+
+-- 4. Prescription & Pharmacy Integration
+CREATE TABLE IF NOT EXISTS prescriptions (
+    prescription_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    patient_id BIGINT NOT NULL,
+    medication_list TEXT NOT NULL,
+    dosage VARCHAR(255),
+    status VARCHAR(50),
+    adherence_status VARCHAR(50) DEFAULT 'PENDING',
+    FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE
+);
+
+-- 5. Health Analytics & Reporting
+CREATE TABLE IF NOT EXISTS health_reports (
+    report_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    recovery_rate DECIMAL(5,2),
+    readmission_rate DECIMAL(5,2),
+    generated_date DATE
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    user_type ENUM('PATIENT', 'DOCTOR', 'ADMIN') NOT NULL,
+    message TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
